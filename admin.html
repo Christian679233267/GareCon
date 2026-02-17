@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Station Admin | GareConnect</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; background: #f3f4f6; }
+        
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #d97706; border-radius: 4px; }
+        
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .animate-slide-in { animation: slideIn 0.3s ease-out; }
+        
+        .live-indicator { display: inline-block; width: 8px; height: 8px; background: #10b981; border-radius: 50%; margin-right: 6px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        
+        .departure-board {
+            background: #000;
+            color: #10b981;
+            font-family: 'Courier New', monospace;
+            text-shadow: 0 0 5px #10b981;
+        }
+        
+        .status-boarding { color: #ef4444; animation: blink 1s infinite; }
+        .status-gate-open { color: #fbbf24; }
+        .status-ontime { color: #10b981; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+    <div id="app" class="min-h-screen flex flex-col">
+        
+        <!-- Header -->
+        <header class="bg-gradient-to-r from-amber-700 to-orange-700 text-white shadow-lg sticky top-0 z-50">
+            <div class="container mx-auto px-4 py-3">
+                <div class="flex items-center justify-between">
+                    <a href="index.html" class="flex items-center space-x-3 hover:opacity-90 transition">
+                        <div class="bg-white/20 p-2 rounded-lg">
+                            <i class="fas fa-shield-alt text-2xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-bold tracking-tight">GareConnect</h1>
+                            <p class="text-xs text-amber-100">Station Administration</p>
+                        </div>
+                    </a>
+                    
+                    <div class="hidden md:flex items-center space-x-6">
+                        <div class="flex items-center space-x-2 text-sm bg-white/10 px-3 py-1 rounded-full">
+                            <span class="live-indicator"></span>
+                            <span id="live-clock">--:--</span>
+                            <span class="text-amber-200">|</span>
+                            <span>WAT</span>
+                        </div>
+                        <nav class="flex items-center space-x-1">
+                            <a href="index.html" class="px-4 py-2 rounded-lg hover:bg-white/20 transition text-sm font-medium">
+                                <i class="fas fa-home mr-2"></i>Home
+                            </a>
+                            <a href="passenger.html" class="px-4 py-2 rounded-lg hover:bg-white/20 transition text-sm font-medium">
+                                <i class="fas fa-user mr-2"></i>Passenger
+                            </a>
+                            <a href="agency.html" class="px-4 py-2 rounded-lg hover:bg-white/20 transition text-sm font-medium">
+                                <i class="fas fa-building mr-2"></i>Agency
+                            </a>
+                            <a href="admin.html" class="px-4 py-2 rounded-lg bg-white/30 font-bold transition text-sm">
+                                <i class="fas fa-shield-alt mr-2"></i>Admin
+                            </a>
+                        </nav>
+                    </div>
+                    
+                    <button class="md:hidden text-white text-xl" onclick="toggleMobileMenu()">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-amber-800 text-white">
+            <div class="container mx-auto px-4 py-4 space-y-2">
+                <a href="index.html" class="block w-full text-left px-4 py-3 rounded-lg hover:bg-amber-700">
+                    <i class="fas fa-home mr-2"></i> Home
+                </a>
+                <a href="passenger.html" class="block w-full text-left px-4 py-3 rounded-lg hover:bg-amber-700">
+                    <i class="fas fa-user mr-2"></i> Passenger Portal
+                </a>
+                <a href="agency.html" class="block w-full text-left px-4 py-3 rounded-lg hover:bg-amber-700">
+                    <i class="fas fa-building mr-2"></i> Agency Portal
+                </a>
+                <a href="admin.html" class="block w-full text-left px-4 py-3 rounded-lg bg-amber-700">
+                    <i class="fas fa-shield-alt mr-2"></i> Station Admin
+                </a>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="flex-1 container mx-auto px-4 py-6 space-y-6">
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div class="bg-white rounded-xl p-6 shadow-sm border-l-4 border-emerald-500">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-500 text-sm">Total Passengers Today</p>
+                            <h3 class="text-2xl font-bold text-gray-800" id="stat-passengers">0</h3>
+                        </div>
+                        <i class="fas fa-users text-emerald-500 text-2xl"></i>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-6 shadow-sm border-l-4 border-blue-500">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-500 text-sm">Active Buses</p>
+                            <h3 class="text-2xl font-bold text-gray-800" id="stat-buses">0</h3>
+                        </div>
+                        <i class="fas fa-bus text-blue-500 text-2xl"></i>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-6 shadow-sm border-l-4 border-purple-500">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-500 text-sm">Station Revenue</p>
+                            <h3 class="text-2xl font-bold text-gray-800" id="stat-revenue">0 FCFA</h3>
+                        </div>
+                        <i class="fas fa-coins text-purple-500 text-2xl"></i>
+                    </div>
+                    <p class="text-xs text-gray-400 mt-2">5% commission</p>
+                </div>
+                <div class="bg-white rounded-xl p-6 shadow-sm border-l-4 border-amber-500">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-500 text-sm">Active Agencies</p>
+                            <h3 class="text-2xl font-bold text-gray-800" id="stat-agencies">0</h3>
+                        </div>
+                        <i class="fas fa-building text-amber-500 text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Departure Board -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 departure-board rounded-xl p-6 shadow-xl border-4 border-gray-800">
+                    <div class="flex justify-between items-center mb-4 border-b border-green-800 pb-2">
+                        <h3 class="text-lg font-bold flex items-center">
+                            <span class="live-indicator bg-green-500"></span>
+                            LIVE DEPARTURES - GARE ROUTIÈRE
+                        </h3>
+                        <span class="text-sm" id="admin-clock">00:00:00</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="text-green-600 border-b border-green-800">
+                                    <th class="text-left py-2">TIME</th>
+                                    <th class="text-left py-2">DESTINATION</th>
+                                    <th class="text-left py-2">AGENCY</th>
+                                    <th class="text-left py-2">PLATFORM</th>
+                                    <th class="text-left py-2">STATUS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="departure-board" class="divide-y divide-green-900"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+                    <h3 class="font-bold text-gray-800 mb-4">Hourly Traffic</h3>
+                    <canvas id="trafficChart" height="200"></canvas>
+                </div>
+            </div>
+
+            <!-- Agencies & Analytics -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Agency Management -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+                    <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                        <h3 class="font-bold text-gray-800">Registered Agencies</h3>
+                        <button onclick="openAgencyModal()" class="bg-amber-600 text-white px-4 py-2 rounded-lg hover:bg-amber-700 transition text-sm">
+                            <i class="fas fa-plus mr-2"></i>Register Agency
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Agency</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Routes</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Revenue</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="agencies-table" class="divide-y divide-gray-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Station Analytics -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+                    <div class="px-6 py-4 border-b border-gray-200">
+                        <h3 class="font-bold text-gray-800">Station Analytics</h3>
+                    </div>
+                    <div class="p-4">
+                        <canvas id="stationChart" height="250"></canvas>
+                    </div>
+                    <div class="px-6 py-4 bg-gray-50 border-t border-gray-200 grid grid-cols-3 gap-4 text-center">
+                        <div>
+                            <div class="text-2xl font-bold text-emerald-600" id="week-revenue">0</div>
+                            <div class="text-xs text-gray-500">This Week</div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold text-blue-600" id="month-revenue">0</div>
+                            <div class="text-xs text-gray-500">This Month</div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold text-purple-600" id="year-revenue">0</div>
+                            <div class="text-xs text-gray-500">This Year</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Transactions -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+                <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                    <h3 class="font-bold text-gray-800">Recent Transactions</h3>
+                    <button onclick="showToast('Full transaction history exported', 'success')" class="text-amber-600 hover:text-amber-800 text-sm">
+                        <i class="fas fa-download mr-1"></i>Export All
+                    </button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Time</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Agency</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Amount</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Commission (5%)</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactions-table" class="divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- System Controls -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <h3 class="font-bold text-gray-800 mb-4">System Controls</h3>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <button onclick="broadcastMessage()" class="p-4 border-2 border-gray-200 rounded-xl hover:border-amber-500 hover:bg-amber-50 transition text-center">
+                        <i class="fas fa-broadcast-tower text-2xl text-amber-600 mb-2"></i>
+                        <div class="font-medium">Broadcast Message</div>
+                    </button>
+                    <button onclick="emergencyMode()" class="p-4 border-2 border-gray-200 rounded-xl hover:border-red-500 hover:bg-red-50 transition text-center">
+                        <i class="fas fa-exclamation-triangle text-2xl text-red-600 mb-2"></i>
+                        <div class="font-medium">Emergency Mode</div>
+                    </button>
+                    <button onclick="generateReport()" class="p-4 border-2 border-gray-200 rounded-xl hover:border-blue-500 hover:bg-blue-50 transition text-center">
+                        <i class="fas fa-file-alt text-2xl text-blue-600 mb-2"></i>
+                        <div class="font-medium">Generate Report</div>
+                    </button>
+                    <button onclick="systemSettings()" class="p-4 border-2 border-gray-200 rounded-xl hover:border-gray-500 hover:bg-gray-50 transition text-center">
+                        <i class="fas fa-cog text-2xl text-gray-600 mb-2"></i>
+                        <div class="font-medium">System Settings</div>
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Add Agency Modal -->
+        <div id="agency-modal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+            <div class="bg-white rounded-2xl max-w-lg w-full animate-fade-in shadow-2xl">
+                <div class="px-6 py-4 border-b flex justify-between items-center">
+                    <h3 class="text-xl font-bold text-gray-800">Register New Agency</h3>
+                    <button onclick="closeModal('agency-modal')" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+                </div>
+                <div class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Agency Name</label>
+                        <input type="text" id="new-agency-name" placeholder="e.g., Express Voyage" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Contact Email</label>
+                        <input type="email" id="new-agency-email" placeholder="contact@agency.com" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+                        <input type="tel" id="new-agency-phone" placeholder="+237 6XX XX XX XX" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Routes Covered</label>
+                        <input type="number" id="new-agency-routes" placeholder="Number of routes" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                    <button onclick="registerAgency()" class="w-full bg-amber-600 text-white font-bold py-3 rounded-lg hover:bg-amber-700 transition">
+                        <i class="fas fa-check mr-2"></i>Register Agency
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Container -->
+        <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+    </div>
+
+    <script>
+        // Data Manager
+        const DataManager = {
+            get(key) {
+                const data = localStorage.getItem(`gareconnect_${key}`);
+                return data ? JSON.parse(data) : null;
+            },
+            set(key, value) {
+                localStorage.setItem(`gareconnect_${key}`, JSON.stringify(value));
+                window.dispatchEvent(new StorageEvent('storage', { key: `gareconnect_${key}` }));
+            }
+        };
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            updateClock();
+            setInterval(updateClock, 1000);
+            renderDashboard();
+            initCharts();
+            
+            window.addEventListener('storage', (e) => {
+                if (e.key === 'gareconnect_bookings' || e.key === 'gareconnect_trips' || e.key === 'gareconnect_agencies') {
+                    renderDashboard();
+                }
+            });
+        });
+
+        function updateClock() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('en-US', { hour12: false, timeZone: 'Africa/Douala' });
+            document.getElementById('live-clock').textContent = timeStr;
+            document.getElementById('admin-clock').textContent = timeStr;
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        function getCityName(code) {
+            const cities = { yaounde: 'Yaoundé', douala: 'Douala', bamenda: 'Bamenda', bafoussam: 'Bafoussam', garoua: 'Garoua', maroua: 'Maroua', buea: 'Buea', limbe: 'Limbe', kribi: 'Kribi', ngaoundere: 'Ngaoundéré' };
+            return cities[code] || code;
+        }
+
+        function renderDashboard() {
+            const agencies = DataManager.get('agencies') || [];
+            const trips = DataManager.get('trips') || [];
+            const bookings = DataManager.get('bookings') || [];
+            
+            // Stats
+            const today = new Date().toDateString();
+            const todayBookings = bookings.filter(b => new Date(b.bookedAt).toDateString() === today);
+            document.getElementById('stat-passengers').textContent = todayBookings.reduce((sum, b) => sum + b.seats.length, 0);
+            document.getElementById('stat-buses').textContent = trips.filter(t => t.status === 'active').length;
+            
+            const revenue = todayBookings.reduce((sum, b) => sum + b.amount, 0);
+            document.getElementById('stat-revenue').textContent = (revenue * 1.05).toLocaleString() + ' FCFA';
+            document.getElementById('stat-agencies').textContent = agencies.filter(a => a.status === 'active').length;
+            
+            document.getElementById('week-revenue').textContent = (revenue * 7).toLocaleString();
+            document.getElementById('month-revenue').textContent = (revenue * 30).toLocaleString();
+            document.getElementById('year-revenue').textContent = (revenue * 365).toLocaleString();
+
+            // Departure Board
+            renderDepartureBoard(trips);
+            
+            // Agencies Table
+            const tbody = document.getElementById('agencies-table');
+            tbody.innerHTML = agencies.map(agency => {
+                const agencyTrips = trips.filter(t => t.agency === agency.name);
+                const agencyRevenue = agencyTrips.reduce((sum, t) => sum + ((t.booked || []).length * t.price), 0);
+                
+                return `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4">
+                            <div class="font-medium text-gray-900">${agency.name}</div>
+                            <div class="text-sm text-gray-500">${agency.phone}</div>
+                        </td>
+                        <td class="px-6 py-4">${agency.routes} routes</td>
+                        <td class="px-6 py-4 font-medium text-emerald-600">${agencyRevenue.toLocaleString()} FCFA</td>
+                        <td class="px-6 py-4">
+                            <span class="bg-${agency.status === 'active' ? 'green' : 'red'}-100 text-${agency.status === 'active' ? 'green' : 'red'}-800 text-xs font-bold px-2 py-1 rounded-full uppercase">${agency.status}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <button onclick="toggleAgencyStatus(${agency.id})" class="text-${agency.status === 'active' ? 'red' : 'green'}-600 hover:text-${agency.status === 'active' ? 'red' : 'green'}-800" title="${agency.status === 'active' ? 'Suspend' : 'Activate'}">
+                                <i class="fas fa-${agency.status === 'active' ? 'ban' : 'check'}"></i>
+                            </button>
+                        </td>
+                    </tr>`;
+            }).join('');
+
+            // Transactions
+            const transactions = [
+                { time: '10:23', type: 'Booking', agency: 'Amour Mezam Express', amount: 25000, commission: 1250, status: 'completed' },
+                { time: '10:15', type: 'Booking', agency: 'Musango Bus Service', amount: 16000, commission: 800, status: 'completed' },
+                { time: '09:58', type: 'Refund', agency: 'Buca Voyages', amount: -12000, commission: -600, status: 'processed' },
+                { time: '09:42', type: 'Booking', agency: 'United Express', amount: 22500, commission: 1125, status: 'completed' }
+            ];
+            
+            document.getElementById('transactions-table').innerHTML = transactions.map(t => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 text-sm">${t.time}</td>
+                    <td class="px-6 py-4">
+                        <span class="bg-${t.type === 'Booking' ? 'blue' : 'red'}-100 text-${t.type === 'Booking' ? 'blue' : 'red'}-800 text-xs font-bold px-2 py-1 rounded">${t.type}</span>
+                    </td>
+                    <td class="px-6 py-4 text-sm">${t.agency}</td>
+                    <td class="px-6 py-4 font-medium ${t.amount < 0 ? 'text-red-600' : 'text-gray-800'}">${t.amount.toLocaleString()} FCFA</td>
+                    <td class="px-6 py-4 text-sm text-gray-600">${t.commission.toLocaleString()} FCFA</td>
+                    <td class="px-6 py-4">
+                        <span class="bg-green-100 text-green-800 text-xs font-bold px-2 py-1 rounded-full">${t.status}</span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderDepartureBoard(trips) {
+            const tbody = document.getElementById('departure-board');
+            const now = new Date();
+            const currentHour = now.getHours();
+            
+            const departures = [];
+            let platform = 1;
+            
+            trips.filter(t => t.status === 'active').forEach(trip => {
+                const tripHour = parseInt(trip.time.split(':')[0]);
+                if (tripHour >= currentHour && tripHour <= currentHour + 6) {
+                    departures.push({
+                        time: trip.time,
+                        destination: getCityName(trip.to),
+                        agency: trip.agency,
+                        platform: `P${platform}`,
+                        status: tripHour === currentHour ? 'BOARDING' : (tripHour === currentHour + 1 ? 'GATE OPEN' : 'ON TIME'),
+                        statusClass: tripHour === currentHour ? 'status-boarding' : (tripHour === currentHour + 1 ? 'status-gate-open' : 'status-ontime')
+                    });
+                    platform = platform % 12 + 1;
+                }
+            });
+            
+            departures.sort((a, b) => a.time.localeCompare(b.time));
+            
+            tbody.innerHTML = departures.map(d => `
+                <tr class="border-b border-green-900/30 hover:bg-green-900/20 transition">
+                    <td class="py-3 font-bold text-lg">${d.time}</td>
+                    <td class="py-3 text-lg">${d.destination}</td>
+                    <td class="py-3 text-sm">${d.agency}</td>
+                    <td class="py-3 font-mono text-lg">${d.platform}</td>
+                    <td class="py-3 font-bold ${d.statusClass}">${d.status}</td>
+                </tr>
+            `).join('') || '<tr><td colspan="5" class="py-8 text-center text-green-600">No departures in the next 6 hours</td></tr>';
+        }
+
+        function initCharts() {
+            // Traffic Chart
+            const trafficCtx = document.getElementById('trafficChart');
+            if (trafficCtx) {
+                new Chart(trafficCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00'],
+                        datasets: [{
+                            label: 'Passenger Volume',
+                            data: [45, 120, 85, 60, 95, 110, 130, 80],
+                            borderColor: '#059669',
+                            backgroundColor: 'rgba(5, 150, 105, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true, grid: { display: false } }, x: { grid: { display: false } } }
+                    }
+                });
+            }
+
+            // Station Analytics Chart
+            const stationCtx = document.getElementById('stationChart');
+            if (stationCtx) {
+                new Chart(stationCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Amour Mezam', 'Musango', 'Buca', 'United', 'Afrique Con', 'Others'],
+                        datasets: [{
+                            data: [30, 25, 20, 15, 8, 2],
+                            backgroundColor: ['#3b82f6', '#10b981', '#8b5cf6', '#ef4444', '#f59e0b', '#6b7280']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } }
+                    }
+                });
+            }
+        }
+
+        function toggleAgencyStatus(agencyId) {
+            const agencies = DataManager.get('agencies') || [];
+            const agency = agencies.find(a => a.id === agencyId);
+            if (agency) {
+                agency.status = agency.status === 'active' ? 'suspended' : 'active';
+                DataManager.set('agencies', agencies);
+                renderDashboard();
+                showToast(`${agency.name} ${agency.status === 'active' ? 'activated' : 'suspended'}`, 'success');
+            }
+        }
+
+        function openAgencyModal() {
+            document.getElementById('agency-modal').classList.remove('hidden');
+        }
+
+        function registerAgency() {
+            const name = document.getElementById('new-agency-name').value;
+            const email = document.getElementById('new-agency-email').value;
+            const phone = document.getElementById('new-agency-phone').value;
+            const routes = parseInt(document.getElementById('new-agency-routes').value);
+            
+            if (!name || !email || !phone || !routes) {
+                showToast('Please fill in all fields', 'error');
+                return;
+            }
+            
+            const agencies = DataManager.get('agencies') || [];
+            const newAgency = {
+                id: agencies.length + 1,
+                name, email, phone, routes,
+                rating: 4.0,
+                status: 'active',
+                color: 'gray',
+                balance: 0
+            };
+            
+            agencies.push(newAgency);
+            DataManager.set('agencies', agencies);
+            
+            closeModal('agency-modal');
+            renderDashboard();
+            showToast('Agency registered successfully!', 'success');
+            
+            // Reset form
+            document.getElementById('new-agency-name').value = '';
+            document.getElementById('new-agency-email').value = '';
+            document.getElementById('new-agency-phone').value = '';
+            document.getElementById('new-agency-routes').value = '';
+        }
+
+        function broadcastMessage() {
+            const message = prompt('Enter broadcast message:');
+            if (message) showToast('Message broadcasted to all portals', 'success');
+        }
+
+        function emergencyMode() {
+            if (confirm('Activate emergency mode? This will alert all agencies and drivers.')) {
+                showToast('Emergency mode activated', 'error');
+            }
+        }
+
+        function generateReport() {
+            showToast('Generating comprehensive station report...', 'info');
+            setTimeout(() => showToast('Report downloaded', 'success'), 1500);
+        }
+
+        function systemSettings() {
+            showToast('System settings panel opened', 'info');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = { success: 'bg-emerald-600', error: 'bg-red-600', info: 'bg-blue-600' };
+            const icons = { success: 'check-circle', error: 'exclamation-circle', info: 'info-circle' };
+            
+            toast.className = `${colors[type]} text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-2 animate-slide-in`;
+            toast.innerHTML = `<i class="fas fa-${icons[type]}"></i> ${message}`;
+            
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                toast.style.transition = 'all 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

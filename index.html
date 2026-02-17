@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GareConnect | Cameroon Bus Station Marketplace</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        
+        .hero-pattern {
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23059669' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+        
+        .portal-card {
+            transition: all 0.3s ease;
+        }
+        .portal-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px -10px rgba(0,0,0,0.2);
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-float { animation: float 3s ease-in-out infinite; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm border-b border-gray-200">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-emerald-600 p-2 rounded-lg">
+                    <i class="fas fa-bus text-white text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-gray-800">GareConnect</h1>
+                    <p class="text-xs text-gray-500">Cameroon's Bus Station Marketplace</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div class="hidden md:flex items-center space-x-2 text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
+                    <i class="fas fa-clock text-emerald-600"></i>
+                    <span id="live-clock">--:--</span>
+                    <span class="text-gray-400">|</span>
+                    <span>WAT</span>
+                </div>
+                <a href="help.html" class="text-gray-600 hover:text-emerald-600 transition">
+                    <i class="fas fa-question-circle text-xl"></i>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero-pattern bg-gradient-to-br from-emerald-600 to-teal-700 text-white py-20 relative overflow-hidden">
+        <div class="absolute inset-0 opacity-10">
+            <i class="fas fa-bus absolute text-9xl -right-20 -bottom-20 transform rotate-12"></i>
+            <i class="fas fa-road absolute text-8xl left-10 top-10 transform -rotate-12"></i>
+        </div>
+        
+        <div class="container mx-auto px-4 relative z-10">
+            <div class="max-w-3xl mx-auto text-center">
+                <div class="inline-block bg-white/20 backdrop-blur-sm px-4 py-2 rounded-full text-sm mb-6 animate-float">
+                    <i class="fas fa-wifi mr-2"></i>Now serving 10+ cities across Cameroon
+                </div>
+                <h2 class="text-5xl md:text-6xl font-bold mb-6 leading-tight">
+                    Travel Smarter,<br>Travel Together
+                </h2>
+                <p class="text-xl text-emerald-100 mb-10 max-w-2xl mx-auto">
+                    Book bus tickets, manage fleets, and oversee operations—all in one connected platform built for Cameroon's transportation network.
+                </p>
+                
+                <!-- Quick Search -->
+                <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 max-w-4xl mx-auto">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="relative">
+                            <i class="fas fa-map-marker-alt absolute left-3 top-3 text-emerald-600"></i>
+                            <select id="quick-from" class="w-full pl-10 pr-4 py-3 rounded-xl bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-400 [&>option]:text-gray-800">
+                                <option value="">From...</option>
+                                <option value="yaounde">Yaoundé</option>
+                                <option value="douala">Douala</option>
+                                <option value="bamenda">Bamenda</option>
+                                <option value="bafoussam">Bafoussam</option>
+                            </select>
+                        </div>
+                        <div class="relative">
+                            <i class="fas fa-map-marker-alt absolute left-3 top-3 text-emerald-600"></i>
+                            <select id="quick-to" class="w-full pl-10 pr-4 py-3 rounded-xl bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-400 [&>option]:text-gray-800">
+                                <option value="">To...</option>
+                                <option value="douala">Douala</option>
+                                <option value="yaounde">Yaoundé</option>
+                                <option value="bamenda">Bamenda</option>
+                                <option value="bafoussam">Bafoussam</option>
+                            </select>
+                        </div>
+                        <div class="relative">
+                            <i class="fas fa-calendar absolute left-3 top-3 text-emerald-600"></i>
+                            <input type="date" id="quick-date" class="w-full pl-10 pr-4 py-3 rounded-xl bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                        </div>
+                        <a href="passenger.html" onclick="localStorage.setItem('gareconnect_search', JSON.stringify({from: document.getElementById('quick-from').value, to: document.getElementById('quick-to').value, date: document.getElementById('quick-date').value}))" class="bg-white text-emerald-700 font-bold py-3 px-6 rounded-xl hover:bg-emerald-50 transition flex items-center justify-center">
+                            <i class="fas fa-search mr-2"></i>Search Buses
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Portal Selection -->
+    <section class="py-20 container mx-auto px-4">
+        <div class="text-center mb-16">
+            <h3 class="text-3xl font-bold text-gray-800 mb-4">Choose Your Portal</h3>
+            <p class="text-gray-600 max-w-2xl mx-auto">Select the appropriate access point for your role in the transportation ecosystem.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+            <!-- Passenger Portal -->
+            <a href="passenger.html" class="portal-card bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100 group">
+                <div class="h-2 bg-gradient-to-r from-emerald-500 to-teal-500"></div>
+                <div class="p-8">
+                    <div class="w-16 h-16 bg-emerald-100 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition">
+                        <i class="fas fa-user text-emerald-600 text-2xl"></i>
+                    </div>
+                    <h4 class="text-2xl font-bold text-gray-800 mb-3">Passenger</h4>
+                    <p class="text-gray-600 mb-6">Book tickets, manage your trips, and track your bookings in real-time.</p>
+                    <div class="flex items-center text-emerald-600 font-semibold">
+                        <span>Access Portal</span>
+                        <i class="fas fa-arrow-right ml-2 group-hover:translate-x-2 transition"></i>
+                    </div>
+                </div>
+                <div class="px-8 pb-6">
+                    <div class="flex items-center gap-4 text-sm text-gray-500">
+                        <span><i class="fas fa-check text-emerald-500 mr-1"></i>Book Tickets</span>
+                        <span><i class="fas fa-check text-emerald-500 mr-1"></i>Track Trips</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Agency Portal -->
+            <a href="agency.html" class="portal-card bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100 group">
+                <div class="h-2 bg-gradient-to-r from-indigo-500 to-purple-500"></div>
+                <div class="p-8">
+                    <div class="w-16 h-16 bg-indigo-100 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition">
+                        <i class="fas fa-building text-indigo-600 text-2xl"></i>
+                    </div>
+                    <h4 class="text-2xl font-bold text-gray-800 mb-3">Bus Agency</h4>
+                    <p class="text-gray-600 mb-6">Manage fleet, schedule trips, monitor revenue, and oversee operations.</p>
+                    <div class="flex items-center text-indigo-600 font-semibold">
+                        <span>Access Portal</span>
+                        <i class="fas fa-arrow-right ml-2 group-hover:translate-x-2 transition"></i>
+                    </div>
+                </div>
+                <div class="px-8 pb-6">
+                    <div class="flex items-center gap-4 text-sm text-gray-500">
+                        <span><i class="fas fa-check text-indigo-500 mr-1"></i>Manage Fleet</span>
+                        <span><i class="fas fa-check text-indigo-500 mr-1"></i>Analytics</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Admin Portal -->
+            <a href="admin.html" class="portal-card bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100 group">
+                <div class="h-2 bg-gradient-to-r from-amber-500 to-orange-500"></div>
+                <div class="p-8">
+                    <div class="w-16 h-16 bg-amber-100 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition">
+                        <i class="fas fa-shield-alt text-amber-600 text-2xl"></i>
+                    </div>
+                    <h4 class="text-2xl font-bold text-gray-800 mb-3">Station Admin</h4>
+                    <p class="text-gray-600 mb-6">Oversee all operations, manage agencies, monitor station analytics.</p>
+                    <div class="flex items-center text-amber-600 font-semibold">
+                        <span>Access Portal</span>
+                        <i class="fas fa-arrow-right ml-2 group-hover:translate-x-2 transition"></i>
+                    </div>
+                </div>
+                <div class="px-8 pb-6">
+                    <div class="flex items-center gap-4 text-sm text-gray-500">
+                        <span><i class="fas fa-check text-amber-500 mr-1"></i>Full Control</span>
+                        <span><i class="fas fa-check text-amber-500 mr-1"></i>Reports</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="bg-gray-900 text-white py-16">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+                <div>
+                    <div class="text-4xl font-bold text-emerald-400 mb-2" id="stat-trips">12,450</div>
+                    <div class="text-gray-400">Daily Trips</div>
+                </div>
+                <div>
+                    <div class="text-4xl font-bold text-emerald-400 mb-2" id="stat-passengers">85,000+</div>
+                    <div class="text-gray-400">Passengers/Day</div>
+                </div>
+                <div>
+                    <div class="text-4xl font-bold text-emerald-400 mb-2" id="stat-agencies">48</div>
+                    <div class="text-gray-400">Partner Agencies</div>
+                </div>
+                <div>
+                    <div class="text-4xl font-bold text-emerald-400 mb-2" id="stat-cities">10</div>
+                    <div class="text-gray-400">Cities Covered</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-200 py-12">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center space-x-3 mb-4 md:mb-0">
+                    <div class="bg-emerald-600 p-2 rounded-lg">
+                        <i class="fas fa-bus text-white"></i>
+                    </div>
+                    <span class="font-bold text-gray-800">GareConnect</span>
+                </div>
+                <div class="flex space-x-6 text-gray-600">
+                    <a href="about.html" class="hover:text-emerald-600 transition">About</a>
+                    <a href="contact.html" class="hover:text-emerald-600 transition">Contact</a>
+                    <a href="terms.html" class="hover:text-emerald-600 transition">Terms</a>
+                    <a href="privacy.html" class="hover:text-emerald-600 transition">Privacy</a>
+                </div>
+                <div class="mt-4 md:mt-0 text-gray-500 text-sm">
+                    © 2024 GareConnect. All rights reserved.
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Live Clock
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('live-clock').textContent = 
+                now.toLocaleTimeString('en-US', { hour12: false, timeZone: 'Africa/Douala' });
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        // Set default date
+        document.getElementById('quick-date').valueAsDate = new Date();
+
+        // Animate stats on scroll
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        });
+        
+        document.querySelectorAll('#stat-trips, #stat-passengers, #stat-agencies, #stat-cities').forEach(el => {
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(20px)';
+            el.style.transition = 'all 0.6s ease-out';
+            observer.observe(el);
+        });
+    </script>
+</body>
+</html>

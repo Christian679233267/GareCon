@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Portal | GareConnect</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; background: #f3f4f6; }
+        
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #2563eb; border-radius: 4px; }
+        
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes scan { 0% { top: 0; } 50% { top: 100%; } 100% { top: 0; } }
+        
+        .animate-slide-in { animation: slideIn 0.3s ease-out; }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out; }
+        
+        .live-indicator { display: inline-block; width: 8px; height: 8px; background: #10b981; border-radius: 50%; margin-right: 6px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        
+        .scanner-line { position: absolute; left: 0; right: 0; height: 2px; background: linear-gradient(to right, transparent, #3b82f6, transparent); animation: scan 2s linear infinite; box-shadow: 0 0 10px #3b82f6; }
+        
+        .ticket-valid { background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%); border: 2px solid #22c55e; }
+        .ticket-invalid { background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%); border: 2px solid #ef4444; }
+        .ticket-used { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border: 2px solid #f59e0b; }
+        
+        .trip-card { transition: all 0.3s; }
+        .trip-card:hover { transform: translateY(-2px); box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1); }
+        .trip-card.active { border-left: 4px solid #3b82f6; }
+        
+        .passenger-row { transition: all 0.2s; }
+        .passenger-row:hover { background: #f0f9ff; }
+        .passenger-row.boarded { background: #f0fdf4; opacity: 0.7; }
+        
+        .login-container { background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%); }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+    <div id="app" class="min-h-screen flex flex-col">
+        
+        <!-- LOGIN SCREEN (shown when not logged in) -->
+        <div id="login-screen" class="fixed inset-0 login-container z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 animate-fade-in">
+                <div class="text-center mb-8">
+                    <div class="bg-blue-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-id-card text-blue-600 text-3xl"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-gray-800">Driver Login</h2>
+                    <p class="text-gray-600 mt-2">Enter your bus number and license to access your trips</p>
+                </div>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Bus Number (Car Number)</label>
+                        <div class="relative">
+                            <i class="fas fa-bus absolute left-3 top-3 text-gray-400"></i>
+                            <input type="text" id="login-bus" placeholder="e.g., CE-234-AB" class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase font-mono">
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Driver License Number</label>
+                        <div class="relative">
+                            <i class="fas fa-id-badge absolute left-3 top-3 text-gray-400"></i>
+                            <input type="text" id="login-license" placeholder="e.g., CM-234567" class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase font-mono">
+                        </div>
+                    </div>
+                    
+                    <button onclick="loginDriver()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition flex items-center justify-center">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Access My Trips
+                    </button>
+                    
+                    <div class="text-center">
+                        <a href="index.html" class="text-gray-500 hover:text-gray-700 text-sm">
+                            <i class="fas fa-arrow-left mr-1"></i>Back to Home
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="mt-6 p-4 bg-blue-50 rounded-lg">
+                    <p class="text-xs text-blue-700 text-center">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        Your agency assigns you to specific buses. Contact them if you need access.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAIN APP (shown after login) -->
+        <div id="main-app" class="hidden flex-col min-h-screen">
+            <!-- Header -->
+            <header class="bg-gradient-to-r from-blue-700 to-blue-600 text-white shadow-lg sticky top-0 z-40">
+                <div class="container mx-auto px-4 py-3">
+                    <div class="flex items-center justify-between">
+                        <a href="index.html" class="flex items-center space-x-3 hover:opacity-90 transition">
+                            <div class="bg-white/20 p-2 rounded-lg">
+                                <i class="fas fa-id-card text-2xl"></i>
+                            </div>
+                            <div>
+                                <h1 class="text-xl font-bold tracking-tight">GareConnect</h1>
+                                <p class="text-xs text-blue-100">Driver Portal</p>
+                            </div>
+                        </a>
+                        
+                        <div class="hidden md:flex items-center space-x-6">
+                            <div class="flex items-center space-x-2 text-sm bg-white/10 px-3 py-1 rounded-full">
+                                <span class="live-indicator"></span>
+                                <span id="live-clock">--:--</span>
+                                <span class="text-blue-200">|</span>
+                                <span>WAT</span>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <div class="text-right">
+                                    <div class="font-bold text-sm" id="driver-name">--</div>
+                                    <div class="text-xs text-blue-200" id="driver-bus">--</div>
+                                </div>
+                                <button onclick="logoutDriver()" class="bg-white/20 p-2 rounded-lg hover:bg-white/30 transition" title="Logout">
+                                    <i class="fas fa-sign-out-alt"></i>
+                                </button>
+                            </div>
+                            <nav class="flex items-center space-x-1">
+                                <a href="index.html" class="px-4 py-2 rounded-lg hover:bg-white/20 transition text-sm font-medium">
+                                    <i class="fas fa-home mr-2"></i>Home
+                                </a>
+                                <a href="passenger.html" class="px-4 py-2 rounded-lg hover:bg-white/20 transition text-sm font-medium">
+                                    <i class="fas fa-user mr-2"></i>Passenger
+                                </a>
+                                <a href="agency.html" class="px-4 py-2 rounded-lg hover:bg-white/20 transition text-sm font-medium">
+                                    <i class="fas fa-building mr-2"></i>Agency
+                                </a>
+                                <a href="driver.html" class="px-4 py-2 rounded-lg bg-white/30 font-bold transition text-sm">
+                                    <i class="fas fa-id-card mr-2"></i>Driver
+                                </a>
+                                <a href="admin.html" class="px-4 py-2 rounded-lg hover:bg-white/20 transition text-sm font-medium">
+                                    <i class="fas fa-shield-alt mr-2"></i>Admin
+                                </a>
+                            </nav>
+                        </div>
+                        
+                        <button class="md:hidden text-white text-xl" onclick="toggleMobileMenu()">
+                            <i class="fas fa-bars"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Mobile Menu -->
+            <div id="mobile-menu" class="hidden md:hidden bg-blue-800 text-white">
+                <div class="container mx-auto px-4 py-4 space-y-2">
+                    <a href="index.html" class="block w-full text-left px-4 py-3 rounded-lg hover:bg-blue-700">
+                        <i class="fas fa-home mr-2"></i> Home
+                    </a>
+                    <a href="passenger.html" class="block w-full text-left px-4 py-3 rounded-lg hover:bg-blue-700">
+                        <i class="fas fa-user mr-2"></i> Passenger Portal
+                    </a>
+                    <a href="agency.html" class="block w-full text-left px-4 py-3 rounded-lg hover:bg-blue-700">
+                        <i class="fas fa-building mr-2"></i> Agency Portal
+                    </a>
+                    <a href="driver.html" class="block w-full text-left px-4 py-3 rounded-lg bg-blue-700">
+                        <i class="fas fa-id-card mr-2"></i> Driver Portal
+                    </a>
+                    <a href="admin.html" class="block w-full text-left px-4 py-3 rounded-lg hover:bg-blue-700">
+                        <i class="fas fa-shield-alt mr-2"></i> Station Admin
+                    </a>
+                    <button onclick="logoutDriver()" class="block w-full text-left px-4 py-3 rounded-lg bg-red-700/50 hover:bg-red-700">
+                        <i class="fas fa-sign-out-alt mr-2"></i> Logout
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <main class="flex-1 container mx-auto px-4 py-6 space-y-6">
+                <!-- Driver Stats -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-6 text-white shadow-lg">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-blue-100 text-sm">Today's Trips</p>
+                                <h3 class="text-3xl font-bold" id="stat-trips">0</h3>
+                            </div>
+                            <div class="bg-white/20 p-3 rounded-lg">
+                                <i class="fas fa-bus text-xl"></i>
+                            </div>
+                        </div>
+                        <p class="text-sm mt-2 text-blue-100"><span id="stat-next-trip">--</span></p>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl p-6 text-white shadow-lg">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-emerald-100 text-sm">Passengers Today</p>
+                                <h3 class="text-3xl font-bold" id="stat-passengers">0</h3>
+                            </div>
+                            <div class="bg-white/20 p-3 rounded-lg">
+                                <i class="fas fa-users text-xl"></i>
+                            </div>
+                        </div>
+                        <p class="text-sm mt-2 text-emerald-100"><span id="stat-boarded">0</span> boarded</p>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-amber-500 to-amber-600 rounded-xl p-6 text-white shadow-lg">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-amber-100 text-sm">Pending Verification</p>
+                                <h3 class="text-3xl font-bold" id="stat-pending">0</h3>
+                            </div>
+                            <div class="bg-white/20 p-3 rounded-lg">
+                                <i class="fas fa-clipboard-check text-xl"></i>
+                            </div>
+                        </div>
+                        <p class="text-sm mt-2 text-amber-100">Tickets to validate</p>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-6 text-white shadow-lg">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-purple-100 text-sm">Revenue Today</p>
+                                <h3 class="text-3xl font-bold" id="stat-revenue">0 FCFA</h3>
+                            </div>
+                            <div class="bg-white/20 p-3 rounded-lg">
+                                <i class="fas fa-money-bill-wave text-xl"></i>
+                            </div>
+                        </div>
+                        <p class="text-sm mt-2 text-purple-100">Your trips only</p>
+                    </div>
+                </div>
+
+                <!-- Main Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Left Column: Trip Selection & Manifest -->
+                    <div class="lg:col-span-1 space-y-6">
+                        <!-- Today's Trips -->
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+                            <div class="px-6 py-4 border-b border-gray-200 bg-blue-50">
+                                <h3 class="font-bold text-gray-800 flex items-center">
+                                    <i class="fas fa-calendar-day mr-2 text-blue-600"></i>My Assigned Trips
+                                </h3>
+                                <p class="text-xs text-gray-500 mt-1">Bus: <span id="current-bus-display" class="font-mono font-bold">--</span></p>
+                            </div>
+                            <div class="p-4" id="trips-list">
+                                <div class="text-center py-8 text-gray-400">
+                                    <i class="fas fa-spinner fa-spin text-2xl mb-2"></i>
+                                    <p>Loading trips...</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Selected Trip Manifest -->
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+                            <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                                <h3 class="font-bold text-gray-800 flex items-center">
+                                    <i class="fas fa-list-alt mr-2 text-emerald-600"></i>Passenger Manifest
+                                </h3>
+                                <span id="manifest-count" class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2 py-1 rounded-full">0</span>
+                            </div>
+                            <div class="max-h-96 overflow-y-auto" id="manifest-list">
+                                <div class="p-8 text-center text-gray-400">
+                                    <i class="fas fa-bus text-4xl mb-2"></i>
+                                    <p>Select a trip to view manifest</p>
+                                </div>
+                            </div>
+                            <div class="px-6 py-4 border-t border-gray-200 bg-gray-50">
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-600">Total Passengers:</span>
+                                    <span class="font-bold text-gray-800" id="manifest-total">0</span>
+                                </div>
+                                <div class="flex justify-between text-sm mt-1">
+                                    <span class="text-gray-600">Boarded:</span>
+                                    <span class="font-bold text-emerald-600" id="manifest-boarded">0</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-2 mt-3">
+                                    <div id="manifest-progress" class="bg-emerald-600 h-2 rounded-full transition-all" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Center Column: Ticket Verification -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <!-- Verification Panel -->
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                            <div class="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-blue-100">
+                                <h3 class="font-bold text-gray-800 flex items-center text-lg">
+                                    <i class="fas fa-qrcode mr-2 text-blue-600"></i>Ticket Verification
+                                </h3>
+                                <p class="text-sm text-gray-600 mt-1">Scan or enter ticket ID to validate passenger boarding</p>
+                            </div>
+                            
+                            <div class="p-6">
+                                <!-- Input Methods -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                                    <div class="relative">
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Enter Ticket ID</label>
+                                        <div class="flex">
+                                            <input type="text" id="ticket-input" placeholder="GCM-XXXXXX" 
+                                                class="flex-1 border border-gray-300 rounded-l-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase font-mono"
+                                                onkeypress="if(event.key==='Enter') verifyTicket()">
+                                            <button onclick="verifyTicket()" class="bg-blue-600 text-white px-6 py-3 rounded-r-lg hover:bg-blue-700 transition font-bold">
+                                                <i class="fas fa-search mr-2"></i>Verify
+                                            </button>
+                                        </div>
+                                        <p class="text-xs text-gray-500 mt-1">Format: GCM- followed by 6 characters</p>
+                                    </div>
+                                    
+                                    <div class="flex flex-col justify-end">
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Quick Actions</label>
+                                        <div class="flex gap-2">
+                                            <button onclick="startCameraScan()" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-lg hover:bg-gray-200 transition flex items-center justify-center">
+                                                <i class="fas fa-camera mr-2"></i>Scan QR
+                                            </button>
+                                            <button onclick="clearVerification()" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-lg hover:bg-gray-200 transition flex items-center justify-center">
+                                                <i class="fas fa-broom mr-2"></i>Clear
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Scanner Visualization -->
+                                <div id="scanner-area" class="hidden relative bg-black rounded-xl overflow-hidden mb-6" style="height: 200px;">
+                                    <div class="absolute inset-0 flex items-center justify-center">
+                                        <div class="text-center text-white">
+                                            <i class="fas fa-camera text-4xl mb-2"></i>
+                                            <p>Camera simulation active</p>
+                                        </div>
+                                    </div>
+                                    <div class="scanner-line"></div>
+                                    <button onclick="stopCameraScan()" class="absolute top-2 right-2 bg-red-600 text-white p-2 rounded-lg hover:bg-red-700">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+
+                                <!-- Verification Result -->
+                                <div id="verification-result" class="hidden"></div>
+
+                                <!-- Recent Verifications -->
+                                <div class="mt-6 border-t pt-6">
+                                    <h4 class="font-bold text-gray-700 mb-3 flex items-center">
+                                        <i class="fas fa-history mr-2 text-gray-400"></i>Recent Verifications
+                                    </h4>
+                                    <div id="recent-verifications" class="space-y-2 max-h-48 overflow-y-auto">
+                                        <p class="text-gray-400 text-sm italic text-center py-4">No verifications yet today</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Quick Stats & Tools -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                                <h4 class="font-bold text-gray-700 mb-4">Boarding Progress</h4>
+                                <div id="boarding-stats" class="space-y-3">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-gray-600">Not Checked In</span>
+                                        <span class="font-bold text-amber-600" id="progress-not-checked">0</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                        <div id="bar-not-checked" class="bg-amber-500 h-2 rounded-full" style="width: 100%"></div>
+                                    </div>
+                                    
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-gray-600">Checked In</span>
+                                        <span class="font-bold text-blue-600" id="progress-checked">0</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                        <div id="bar-checked" class="bg-blue-500 h-2 rounded-full" style="width: 0%"></div>
+                                    </div>
+                                    
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-gray-600">Boarded</span>
+                                        <span class="font-bold text-emerald-600" id="progress-boarded">0</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                        <div id="bar-boarded" class="bg-emerald-500 h-2 rounded-full" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                                <h4 class="font-bold text-gray-700 mb-4">Driver Tools</h4>
+                                <div class="space-y-3">
+                                    <button onclick="reportIssue()" class="w-full text-left px-4 py-3 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 transition flex items-center">
+                                        <i class="fas fa-exclamation-circle mr-3"></i> Report Issue
+                                    </button>
+                                    <button onclick="requestAssistance()" class="w-full text-left px-4 py-3 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 transition flex items-center">
+                                        <i class="fas fa-hands-helping mr-3"></i> Request Assistance
+                                    </button>
+                                    <button onclick="markTripComplete()" class="w-full text-left px-4 py-3 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition flex items-center">
+                                        <i class="fas fa-check-double mr-3"></i> Mark Trip Complete
+                                    </button>
+                                    <button onclick="logoutDriver()" class="w-full text-left px-4 py-3 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition flex items-center">
+                                        <i class="fas fa-sign-out-alt mr-3"></i> Logout
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <!-- Toast Container -->
+            <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+        </div>
+    </div>
+
+    <script>
+        // Data Manager
+        const DataManager = {
+            get(key) {
+                const data = localStorage.getItem(`gareconnect_${key}`);
+                return data ? JSON.parse(data) : null;
+            },
+            set(key, value) {
+                localStorage.setItem(`gareconnect_${key}`, JSON.stringify(value));
+                window.dispatchEvent(new StorageEvent('storage', { key: `gareconnect_${key}` }));
+            }
+        };
+
+        // Session State
+        let currentDriver = null;
+        let selectedTripId = null;
+        let recentVerifications = [];
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            // Check if already logged in
+            const session = DataManager.get('driver_session');
+            if (session && session.expires > Date.now()) {
+                restoreSession(session);
+            } else {
+                showLoginScreen();
+            }
+
+            // Initialize data if empty
+            if (!DataManager.get('trips')) {
+                DataManager.set('trips', [
+                    { id: 1, from: 'yaounde', to: 'douala', agency: 'Amour Mezam Express', time: '06:00', price: 5000, type: 'vip', seats: 50, booked: [3,4,5,12,13,14,25,26], bus: 'CE-234-AB', driver: 'Jean-Pierre Nkoulou', driverLicense: 'CM-234567', status: 'active', date: '2024-01-15' },
+                    { id: 2, from: 'yaounde', to: 'bamenda', agency: 'Amour Mezam Express', time: '08:00', price: 8000, type: 'vip', seats: 50, booked: [7,8,9,20,21,22], bus: 'NW-123-CD', driver: 'Marie-Claire Fotso', driverLicense: 'CM-890123', status: 'active', date: '2024-01-15' }
+                ]);
+            }
+            if (!DataManager.get('bookings')) DataManager.set('bookings', []);
+            if (!DataManager.get('drivers')) {
+                DataManager.set('drivers', [
+                    { id: 1, name: 'Jean-Pierre Nkoulou', license: 'CM-234567', phone: '+237 677 88 99 00', agency: 'Amour Mezam Express', status: 'active', assignedBus: 'CE-234-AB' },
+                    { id: 2, name: 'Marie-Claire Fotso', license: 'CM-890123', phone: '+237 699 12 34 56', agency: 'Amour Mezam Express', status: 'active', assignedBus: 'NW-123-CD' }
+                ]);
+            }
+
+            updateClock();
+            setInterval(updateClock, 1000);
+
+            window.addEventListener('storage', (e) => {
+                if (e.key === 'gareconnect_bookings' || e.key === 'gareconnect_trips') {
+                    if (currentDriver) renderDashboard();
+                }
+            });
+        });
+
+        function showLoginScreen() {
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('main-app').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('flex');
+        }
+
+        function showMainApp() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            document.getElementById('main-app').classList.add('flex');
+        }
+
+        function loginDriver() {
+            const busNumber = document.getElementById('login-bus').value.trim().toUpperCase();
+            const licenseNumber = document.getElementById('login-license').value.trim().toUpperCase();
+            
+            if (!busNumber || !licenseNumber) {
+                showToast('Please enter both Bus Number and License Number', 'error');
+                return;
+            }
+
+            // Validate against trips data
+            const trips = DataManager.get('trips') || [];
+            const drivers = DataManager.get('drivers') || [];
+            
+            // Find trip with matching bus and license
+            const matchingTrip = trips.find(t => 
+                t.bus.toUpperCase() === busNumber && 
+                t.driverLicense && t.driverLicense.toUpperCase() === licenseNumber
+            );
+
+            if (!matchingTrip) {
+                // Check if it's a valid driver-bus combination in drivers list
+                const driver = drivers.find(d => 
+                    d.license.toUpperCase() === licenseNumber && 
+                    d.assignedBus && d.assignedBus.toUpperCase() === busNumber
+                );
+                
+                if (!driver) {
+                    showToast('Invalid Bus Number or License Number. Please check with your agency.', 'error');
+                    return;
+                }
+                
+                // Create session with driver info
+                currentDriver = {
+                    name: driver.name,
+                    license: driver.license,
+                    bus: busNumber,
+                    agency: driver.agency
+                };
+            } else {
+                currentDriver = {
+                    name: matchingTrip.driver,
+                    license: matchingTrip.driverLicense,
+                    bus: busNumber,
+                    agency: matchingTrip.agency
+                };
+            }
+
+            // Save session (expires in 8 hours)
+            const session = {
+                driver: currentDriver,
+                expires: Date.now() + (8 * 60 * 60 * 1000)
+            };
+            DataManager.set('driver_session', session);
+
+            // Update UI
+            document.getElementById('driver-name').textContent = currentDriver.name;
+            document.getElementById('driver-bus').textContent = currentDriver.bus;
+            document.getElementById('current-bus-display').textContent = currentDriver.bus;
+            
+            showMainApp();
+            renderDashboard();
+            showToast(`Welcome, ${currentDriver.name}!`, 'success');
+        }
+
+        function restoreSession(session) {
+            currentDriver = session.driver;
+            document.getElementById('driver-name').textContent = currentDriver.name;
+            document.getElementById('driver-bus').textContent = currentDriver.bus;
+            document.getElementById('current-bus-display').textContent = currentDriver.bus;
+            
+            showMainApp();
+            renderDashboard();
+        }
+
+        function logoutDriver() {
+            DataManager.set('driver_session', null);
+            currentDriver = null;
+            selectedTripId = null;
+            recentVerifications = [];
+            
+            document.getElementById('login-bus').value = '';
+            document.getElementById('login-license').value = '';
+            
+            showLoginScreen();
+            showToast('Logged out successfully', 'info');
+        }
+
+        function updateClock() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('en-US', { hour12: false, timeZone: 'Africa/Douala' });
+            const clockEl = document.getElementById('live-clock');
+            if (clockEl) clockEl.textContent = timeStr;
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        function getCityName(code) {
+            const cities = { yaounde: 'Yaoundé', douala: 'Douala', bamenda: 'Bamenda', bafoussam: 'Bafoussam', garoua: 'Garoua', maroua: 'Maroua', buea: 'Buea', limbe: 'Limbe', kribi: 'Kribi', ngaoundere: 'Ngaoundéré' };
+            return cities[code] || code;
+        }
+
+        function renderDashboard() {
+            if (!currentDriver) return;
+            
+            const trips = DataManager.get('trips') || [];
+            const bookings = DataManager.get('bookings') || [];
+            const today = '2024-01-15'; // Simulated today
+
+            // Filter trips for this driver (by license or name) and bus
+            const driverTrips = trips.filter(t => 
+                (t.driver === currentDriver.name || t.driverLicense === currentDriver.license) &&
+                t.bus.toUpperCase() === currentDriver.bus.toUpperCase() &&
+                t.date === today &&
+                t.status === 'active'
+            );
+            
+            // Stats
+            document.getElementById('stat-trips').textContent = driverTrips.length;
+            
+            const now = new Date();
+            const currentHour = now.getHours();
+            const nextTrip = driverTrips.find(t => parseInt(t.time.split(':')[0]) > currentHour);
+            document.getElementById('stat-next-trip').textContent = nextTrip ? `Next: ${nextTrip.time}` : 'No more trips today';
+
+            let totalPassengers = 0;
+            let boardedPassengers = 0;
+            let totalRevenue = 0;
+
+            driverTrips.forEach(trip => {
+                const tripBookings = bookings.filter(b => b.tripId === trip.id);
+                totalPassengers += tripBookings.reduce((sum, b) => sum + b.seats.length, 0);
+                boardedPassengers += tripBookings.filter(b => b.boarded).reduce((sum, b) => sum + b.seats.length, 0);
+                totalRevenue += tripBookings.reduce((sum, b) => sum + b.amount, 0);
+            });
+
+            document.getElementById('stat-passengers').textContent = totalPassengers;
+            document.getElementById('stat-boarded').textContent = boardedPassengers;
+            document.getElementById('stat-pending').textContent = totalPassengers - boardedPassengers;
+            document.getElementById('stat-revenue').textContent = totalRevenue.toLocaleString() + ' FCFA';
+
+            // Render trips
+            const tripsList = document.getElementById('trips-list');
+            if (driverTrips.length === 0) {
+                tripsList.innerHTML = `
+                    <div class="text-center py-8 text-gray-400">
+                        <i class="fas fa-calendar-times text-4xl mb-2"></i>
+                        <p>No trips assigned for today</p>
+                        <p class="text-sm mt-2">Contact your agency for schedule</p>
+                    </div>`;
+            } else {
+                tripsList.innerHTML = driverTrips.map(trip => {
+                    const isActive = selectedTripId === trip.id;
+                    const tripBookings = bookings.filter(b => b.tripId === trip.id);
+                    const bookedCount = tripBookings.reduce((sum, b) => sum + b.seats.length, 0);
+                    const occupancy = Math.round((bookedCount / trip.seats) * 100);
+                    
+                    return `
+                        <div class="trip-card border rounded-lg p-4 mb-3 cursor-pointer ${isActive ? 'active bg-blue-50 border-blue-300' : 'bg-white border-gray-200 hover:border-blue-300'}" 
+                             onclick="selectTrip(${trip.id})">
+                            <div class="flex justify-between items-start mb-2">
+                                <div>
+                                    <div class="font-bold text-gray-800">${getCityName(trip.from)} → ${getCityName(trip.to)}</div>
+                                    <div class="text-sm text-gray-500">${trip.time} • ${trip.bus}</div>
+                                </div>
+                                <span class="bg-${occupancy > 80 ? 'red' : occupancy > 50 ? 'amber' : 'green'}-100 text-${occupancy > 80 ? 'red' : occupancy > 50 ? 'amber' : 'green'}-800 text-xs font-bold px-2 py-1 rounded">
+                                    ${occupancy}%
+                                </span>
+                            </div>
+                            <div class="flex items-center mt-2 text-sm text-gray-600">
+                                <i class="fas fa-users mr-2"></i>
+                                <span>${bookedCount} passengers</span>
+                                <span class="mx-2">•</span>
+                                <span>${tripBookings.filter(b => b.boarded).length} boarded</span>
+                            </div>
+                            ${isActive ? '<div class="mt-2 text-xs text-blue-600 font-medium"><i class="fas fa-check-circle mr-1"></i>Selected for verification</div>' : ''}
+                        </div>`;
+                }).join('');
+            }
+
+            if (!selectedTripId && driverTrips.length > 0) {
+                selectTrip(driverTrips[0].id);
+            }
+
+            updateBoardingStats(driverTrips, bookings);
+        }
+
+        function selectTrip(tripId) {
+            selectedTripId = tripId;
+            renderDashboard();
+            loadManifest(tripId);
+            
+            const trips = DataManager.get('trips') || [];
+            const trip = trips.find(t => t.id === tripId);
+            if (trip) {
+                showToast(`Selected: ${getCityName(trip.from)} → ${getCityName(trip.to)}`, 'info');
+            }
+        }
+
+        function loadManifest(tripId) {
+            const bookings = DataManager.get('bookings') || [];
+            const trips = DataManager.get('trips') || [];
+            const trip = trips.find(t => t.id === tripId);
+            
+            if (!trip) return;
+
+            const tripBookings = bookings.filter(b => b.tripId === tripId);
+            const manifestList = document.getElementById('manifest-list');
+            
+            document.getElementById('manifest-count').textContent = tripBookings.length;
+            document.getElementById('manifest-total').textContent = tripBookings.reduce((sum, b) => sum + b.seats.length, 0);
+            
+            const boardedCount = tripBookings.filter(b => b.boarded).reduce((sum, b) => sum + b.seats.length, 0);
+            document.getElementById('manifest-boarded').textContent = boardedCount;
+            
+            const totalPassengers = tripBookings.reduce((sum, b) => sum + b.seats.length, 0);
+            const progressPercent = totalPassengers ? (boardedCount / totalPassengers) * 100 : 0;
+            document.getElementById('manifest-progress').style.width = progressPercent + '%';
+
+            if (tripBookings.length === 0) {
+                manifestList.innerHTML = `
+                    <div class="p-8 text-center text-gray-400">
+                        <i class="fas fa-ticket-alt text-4xl mb-2"></i>
+                        <p>No bookings for this trip yet</p>
+                    </div>`;
+            } else {
+                manifestList.innerHTML = tripBookings.map((booking, idx) => `
+                    <div class="passenger-row p-4 border-b border-gray-100 flex items-center justify-between ${booking.boarded ? 'boarded' : ''}">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full ${booking.boarded ? 'bg-emerald-100 text-emerald-600' : 'bg-gray-100 text-gray-600'} flex items-center justify-center font-bold text-sm">
+                                ${booking.boarded ? '<i class="fas fa-check"></i>' : idx + 1}
+                            </div>
+                            <div>
+                                <div class="font-medium text-gray-800">${booking.passenger}</div>
+                                <div class="text-xs text-gray-500">Seat(s): ${booking.seats.join(', ')} • ${booking.phone}</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-mono text-gray-400">${booking.id}</span>
+                            ${!booking.boarded ? `
+                                <button onclick="quickBoard('${booking.id}')" class="bg-emerald-100 text-emerald-700 p-2 rounded-lg hover:bg-emerald-200 transition" title="Mark as Boarded">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                            ` : '<span class="text-emerald-600 text-xs font-bold"><i class="fas fa-check-circle mr-1"></i>Boarded</span>'}
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function verifyTicket() {
+            const input = document.getElementById('ticket-input').value.trim().toUpperCase();
+            const resultDiv = document.getElementById('verification-result');
+            
+            if (!input) {
+                showToast('Please enter a ticket ID', 'error');
+                return;
+            }
+
+            if (!input.match(/^GCM-[A-Z0-9]{6}$/)) {
+                showInvalidTicket(resultDiv, 'Invalid ticket format. Expected: GCM-XXXXXX');
+                return;
+            }
+
+            const bookings = DataManager.get('bookings') || [];
+            const trips = DataManager.get('trips') || [];
+            const booking = bookings.find(b => b.id === input);
+
+            if (!booking) {
+                showInvalidTicket(resultDiv, 'Ticket not found in system');
+                return;
+            }
+
+            const trip = trips.find(t => t.id === booking.tripId);
+            
+            // Verify this driver owns this trip
+            if (!trip || 
+                (trip.driver !== currentDriver.name && trip.driverLicense !== currentDriver.license) ||
+                trip.bus.toUpperCase() !== currentDriver.bus.toUpperCase()) {
+                showInvalidTicket(resultDiv, 'This ticket is not for your assigned bus/route');
+                return;
+            }
+
+            if (booking.boarded) {
+                showUsedTicket(resultDiv, booking, trip);
+            } else {
+                showValidTicket(resultDiv, booking, trip);
+            }
+
+            addToRecentVerifications(booking, trip);
+        }
+
+        function showValidTicket(container, booking, trip) {
+            container.className = 'ticket-valid rounded-xl p-6 animate-fade-in';
+            container.innerHTML = `
+                <div class="flex items-center mb-4">
+                    <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mr-4">
+                        <i class="fas fa-check-circle text-3xl text-green-600"></i>
+                    </div>
+                    <div>
+                        <div class="text-green-800 font-bold text-xl">TICKET VALID</div>
+                        <div class="text-green-700">Ready for boarding</div>
+                    </div>
+                </div>
+                <div class="bg-white/50 rounded-lg p-4 space-y-2 mb-4">
+                    <div class="flex justify-between"><span class="text-gray-600">Passenger:</span><span class="font-bold text-gray-800">${booking.passenger}</span></div>
+                    <div class="flex justify-between"><span class="text-gray-600">Route:</span><span class="font-bold text-gray-800">${booking.route}</span></div>
+                    <div class="flex justify-between"><span class="text-gray-600">Time:</span><span class="font-bold text-gray-800">${booking.time}</span></div>
+                    <div class="flex justify-between"><span class="text-gray-600">Seat(s):</span><span class="font-bold text-emerald-600 text-lg">${booking.seats.join(', ')}</span></div>
+                    <div class="flex justify-between"><span class="text-gray-600">Amount Paid:</span><span class="font-bold text-gray-800">${booking.amount.toLocaleString()} FCFA</span></div>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="markAsBoarded('${booking.id}')" class="flex-1 bg-green-600 text-white font-bold py-3 rounded-lg hover:bg-green-700 transition flex items-center justify-center">
+                        <i class="fas fa-check-double mr-2"></i>Confirm Boarding
+                    </button>
+                    <button onclick="declineBoarding('${booking.id}')" class="px-4 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            container.classList.remove('hidden');
+            
+            if (selectedTripId !== booking.tripId) {
+                selectTrip(booking.tripId);
+            }
+        }
+
+        function showInvalidTicket(container, reason) {
+            container.className = 'ticket-invalid rounded-xl p-6 animate-fade-in';
+            container.innerHTML = `
+                <div class="flex items-center mb-4">
+                    <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mr-4">
+                        <i class="fas fa-times-circle text-3xl text-red-600"></i>
+                    </div>
+                    <div>
+                        <div class="text-red-800 font-bold text-xl">INVALID TICKET</div>
+                        <div class="text-red-700">${reason}</div>
+                    </div>
+                </div>
+                <div class="bg-white/50 rounded-lg p-4">
+                    <p class="text-gray-600 text-sm">Please check the ticket ID and try again. If the passenger insists, contact station administration.</p>
+                </div>
+                <button onclick="clearVerification()" class="mt-4 w-full bg-red-600 text-white font-bold py-2 rounded-lg hover:bg-red-700 transition">
+                    Try Again
+                </button>
+            `;
+            container.classList.remove('hidden');
+        }
+
+        function showUsedTicket(container, booking, trip) {
+            container.className = 'ticket-used rounded-xl p-6 animate-fade-in';
+            container.innerHTML = `
+                <div class="flex items-center mb-4">
+                    <div class="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mr-4">
+                        <i class="fas fa-exclamation-triangle text-3xl text-amber-600"></i>
+                    </div>
+                    <div>
+                        <div class="text-amber-800 font-bold text-xl">ALREADY BOARDED</div>
+                        <div class="text-amber-700">Passenger already checked in</div>
+                    </div>
+                </div>
+                <div class="bg-white/50 rounded-lg p-4 space-y-2 mb-4">
+                    <div class="flex justify-between"><span class="text-gray-600">Passenger:</span><span class="font-bold text-gray-800">${booking.passenger}</span></div>
+                    <div class="flex justify-between"><span class="text-gray-600">Boarded At:</span><span class="font-bold text-gray-800">${new Date(booking.boardedAt || Date.now()).toLocaleTimeString()}</span></div>
+                    <div class="flex justify-between"><span class="text-gray-600">Seat(s):</span><span class="font-bold text-amber-600">${booking.seats.join(', ')}</span></div>
+                </div>
+                <div class="bg-red-50 border border-red-200 rounded-lg p-3 mb-4">
+                    <p class="text-red-700 text-sm"><i class="fas fa-ban mr-2"></i>Do not allow boarding. This may be a duplicate ticket.</p>
+                </div>
+                <button onclick="clearVerification()" class="w-full bg-amber-600 text-white font-bold py-2 rounded-lg hover:bg-amber-700 transition">
+                    Dismiss
+                </button>
+            `;
+            container.classList.remove('hidden');
+        }
+
+        function markAsBoarded(ticketId) {
+            const bookings = DataManager.get('bookings') || [];
+            const booking = bookings.find(b => b.id === ticketId);
+            
+            if (booking) {
+                booking.boarded = true;
+                booking.boardedAt = new Date().toISOString();
+                booking.boardedBy = currentDriver.name;
+                booking.boardedByLicense = currentDriver.license;
+                
+                DataManager.set('bookings', bookings);
+                
+                showToast(`${booking.passenger} marked as boarded`, 'success');
+                clearVerification();
+                renderDashboard();
+                
+                if (selectedTripId === booking.tripId) {
+                    loadManifest(selectedTripId);
+                }
+            }
+        }
+
+        function quickBoard(ticketId) {
+            markAsBoarded(ticketId);
+        }
+
+        function declineBoarding(ticketId) {
+            showToast('Boarding declined', 'error');
+            clearVerification();
+        }
+
+        function clearVerification() {
+            document.getElementById('ticket-input').value = '';
+            const resultDiv = document.getElementById('verification-result');
+            resultDiv.classList.add('hidden');
+            document.getElementById('ticket-input').focus();
+        }
+
+        function addToRecentVerifications(booking, trip) {
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+            const status = booking.boarded ? 'used' : 'valid';
+            
+            recentVerifications.unshift({
+                time, ticketId: booking.id, passenger: booking.passenger, status, route: booking.route
+            });
+            recentVerifications = recentVerifications.slice(0, 10);
+            renderRecentVerifications();
+        }
+
+        function renderRecentVerifications() {
+            const container = document.getElementById('recent-verifications');
+            if (recentVerifications.length === 0) {
+                container.innerHTML = '<p class="text-gray-400 text-sm italic text-center py-4">No verifications yet today</p>';
+                return;
+            }
+            
+            container.innerHTML = recentVerifications.map(v => `
+                <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg border-l-4 ${v.status === 'valid' ? 'border-emerald-500' : v.status === 'used' ? 'border-amber-500' : 'border-red-500'}">
+                    <div>
+                        <div class="font-medium text-gray-800 text-sm">${v.passenger}</div>
+                        <div class="text-xs text-gray-500">${v.route} • ${v.ticketId}</div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs font-bold ${v.status === 'valid' ? 'text-emerald-600' : v.status === 'used' ? 'text-amber-600' : 'text-red-600'} uppercase">${v.status}</span>
+                        <div class="text-xs text-gray-400">${v.time}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateBoardingStats(trips, bookings) {
+            let notChecked = 0, checked = 0, boarded = 0;
+            
+            trips.forEach(trip => {
+                const tripBookings = bookings.filter(b => b.tripId === trip.id);
+                tripBookings.forEach(b => {
+                    const count = b.seats.length;
+                    if (b.boarded) boarded += count;
+                    else if (b.checkedIn) checked += count;
+                    else notChecked += count;
+                });
+            });
+            
+            const total = notChecked + checked + boarded || 1;
+            
+            document.getElementById('progress-not-checked').textContent = notChecked;
+            document.getElementById('progress-checked').textContent = checked;
+            document.getElementById('progress-boarded').textContent = boarded;
+            
+            document.getElementById('bar-not-checked').style.width = (notChecked / total * 100) + '%';
+            document.getElementById('bar-checked').style.width = (checked / total * 100) + '%';
+            document.getElementById('bar-boarded').style.width = (boarded / total * 100) + '%';
+        }
+
+        function startCameraScan() {
+            document.getElementById('scanner-area').classList.remove('hidden');
+            showToast('Camera scan activated', 'info');
+            setTimeout(() => {
+                const mockTicketId = 'GCM-' + Math.random().toString(36).substr(2, 6).toUpperCase();
+                document.getElementById('ticket-input').value = mockTicketId;
+                stopCameraScan();
+                verifyTicket();
+            }, 3000);
+        }
+
+        function stopCameraScan() {
+            document.getElementById('scanner-area').classList.add('hidden');
+        }
+
+        function reportIssue() {
+            const issue = prompt('Describe the issue:');
+            if (issue) showToast('Issue reported to station management', 'success');
+        }
+
+        function requestAssistance() {
+            showToast('Assistance requested. Staff will arrive shortly.', 'info');
+        }
+
+        function markTripComplete() {
+            if (!selectedTripId) {
+                showToast('Please select a trip first', 'error');
+                return;
+            }
+            
+            if (confirm('Mark this trip as complete? This cannot be undone.')) {
+                const trips = DataManager.get('trips') || [];
+                const trip = trips.find(t => t.id === selectedTripId);
+                if (trip) {
+                    trip.status = 'completed';
+                    DataManager.set('trips', trips);
+                    showToast('Trip marked as complete!', 'success');
+                    renderDashboard();
+                }
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = { success: 'bg-emerald-600', error: 'bg-red-600', info: 'bg-blue-600' };
+            const icons = { success: 'check-circle', error: 'exclamation-circle', info: 'info-circle' };
+            
+            toast.className = `${colors[type]} text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-2 animate-slide-in`;
+            toast.innerHTML = `<i class="fas fa-${icons[type]}"></i> ${message}`;
+            
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                toast.style.transition = 'all 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
